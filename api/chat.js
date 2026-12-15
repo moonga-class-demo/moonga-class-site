@@ -1,5 +1,5 @@
 // 카페 챗봇 서버 — 제미나이 키는 환경 변수 GEMINI_API_KEY에서 읽습니다.
-const MODEL = "gemini-3.6-flash";
+const MODEL = "gemini-3.5-flash-lite";
 
 const SYSTEM_PROMPT = `너는 카페 손님을 돕는 안내 챗봇이야. 아래 카페 정보 안에서만 대답해.
 
@@ -45,7 +45,7 @@ module.exports = async function handler(req, res) {
         body: JSON.stringify({
           system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
           contents,
-          generationConfig: { maxOutputTokens: 400, temperature: 0.3 },
+          generationConfig: { maxOutputTokens: 1000, temperature: 0.3 },
         }),
       }
     );
