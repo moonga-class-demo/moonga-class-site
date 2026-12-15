@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>강남구 아파트 실거래</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+  :root {
+    --bg: #f2f5f3;
+    --panel: #ffffff;
+    --ink: #17282b;
+    --muted: #5d6f72;
+    --line: #d6dfdc;
+    --accent: #0e6a6a;
+    --focus: #b45309;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    line-height: 1.6;
+  }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 56px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { margin: 0 0 20px; color: var(--muted); }
+  .stats { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-bottom: 20px; }
+  .stats div { min-width: 120px; }
+  .stats b { display: block; font-size: 1.35rem; font-weight: 700; }
+  .stats span { color: var(--muted); font-size: 0.9rem; }
+  h2 { font-size: 1.05rem; margin: 28px 0 8px; }
+  #map { height: 420px; border: 1px solid var(--line); border-radius: 6px; background: #e7ece9; }
+  .note { color: var(--muted); font-size: 0.85rem; margin: 6px 0 0; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+  select, button {
+    font: inherit; padding: 6px 10px; border: 1px solid var(--line);
+    border-radius: 6px; background: var(--panel); color: var(--ink);
+  }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+  table { width: 100%; border-collapse: collapse; min-width: 560px; }
+  th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { font-weight: 500; color: var(--muted); background: #f8faf9; position: sticky; top: 0; }
+  th button { all: unset; cursor: pointer; }
+  th button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom: 0; }
+  .msg { padding: 24px 12px; color: var(--muted); }
+  .err { color: #b42318; }
+  .leaflet-tooltip.dong {
+    background: var(--panel); border: 1px solid var(--line); color: var(--ink);
+    font: 500 12px/1.3 "IBM Plex Sans KR", sans-serif; padding: 3px 7px; box-shadow: none;
+  }
+  @media (max-width: 600px) { #map { height: 340px; } h1 { font-size: 1.35rem; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>강남구 아파트 실거래</h1>
+  <p class="sub" id="period">불러오는 중입니다…</p>
+
+  <div class="stats" id="stats" hidden>
+    <div><b id="s-count">-</b><span>거래 건수</span></div>
+    <div><b id="s-avg">-</b><span>평균 거래금액</span></div>
+    <div><b id="s-max">-</b><span>가장 비싼 거래</span></div>
+  </div>
+
+  <h2>동별 평균 거래금액</h2>
+  <div id="map" role="img" aria-label="강남구 동별 평균 거래금액 지도"></div>
+  <p class="note">동 이름 옆 숫자가 그 동의 평균 거래금액입니다. 원이 진할수록 비쌉니다. 위치는 동 중심의 대략적인 점입니다.</p>
+
+  <h2>거래 목록</h2>
+  <div class="bar">
+    <label for="dong">동</label>
+    <select id="dong"><option value="">전체</option></select>
+    <span class="note" id="shown"></span>
+  </div>
+  <div class="wrap">
+    <table>
+      <thead>
+        <tr>
+          <th><button data-k="name">아파트 이름</button></th>
+          <th><button data-k="dong">동</button></th>
+          <th class="num"><button data-k="area">면적(㎡)</button></th>
+          <th class="num"><button data-k="floor">층</button></th>
+          <th class="num"><button data-k="amount">거래금액</button></th>
+        </tr>
+      </thead>
+      <tbody id="rows"><tr><td colspan="5" class="msg">불러오는 중입니다…</td></tr></tbody>
+    </table>
+  </div>
+  <p class="note">자료: 국토교통부 아파트 매매 실거래가, 공공데이터포털 · 지도: © OpenStreetMap 기여자</p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+// 강남구 동 중심 좌표 (대략값)
+const DONG_XY = {
+  "개포동": [37.4772, 127.0520], "논현동": [37.5110, 127.0285], "대치동": [37.4946, 127.0640],
+  "도곡동": [37.4880, 127.0460], "삼성동": [37.5088, 127.0630], "세곡동": [37.4650, 127.1020],
+  "수서동": [37.4870, 127.1010], "신사동": [37.5240, 127.0240], "압구정동": [37.5280, 127.0290],
+  "역삼동": [37.5000, 127.0366], "율현동": [37.4690, 127.1180], "일원동": [37.4830, 127.0830],
+  "자곡동": [37.4720, 127.1010], "청담동": [37.5240, 127.0470]
+};
+
+let items = [];
+let sortKey = "amount", sortDir = -1;
+
+const won = (man) => {               // 만원 → "25억 3,000만"
+  const eok = Math.floor(man / 10000), rest = man % 10000;
+  if (!eok) return rest.toLocaleString("ko-KR") + "만";
+  return eok + "억" + (rest ? " " + rest.toLocaleString("ko-KR") + "만" : "");
+};
+const eokText = (man) => (man / 10000).toFixed(1) + "억";
+const $ = (id) => document.getElementById(id);
+
+// 지도
+const map = L.map("map", { scrollWheelZoom: false }).setView([37.4960, 127.0600], 12);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 18,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자'
+}).addTo(map);
+const layer = L.layerGroup().addTo(map);
+
+function drawMap() {
+  layer.clearLayers();
+  const g = {};
+  items.forEach((i) => { (g[i.dong] = g[i.dong] || []).push(i.amount); });
+  const rows = Object.entries(g).map(([dong, a]) => ({
+    dong, n: a.length, avg: a.reduce((s, v) => s + v, 0) / a.length
+  }));
+  if (!rows.length) return;
+  const lo = Math.min(...rows.map((r) => r.avg)), hi = Math.max(...rows.map((r) => r.avg));
+  rows.forEach((r) => {
+    const xy = DONG_XY[r.dong];
+    if (!xy) return;
+    const t = hi === lo ? 1 : (r.avg - lo) / (hi - lo);
+    const color = `hsl(178, ${35 + 40 * t}%, ${78 - 42 * t}%)`;
+    L.circleMarker(xy, {
+      radius: 12 + Math.min(14, Math.sqrt(r.n)), color: "#0e4f4f", weight: 1,
+      fillColor: color, fillOpacity: 0.85
+    })
+      .bindTooltip(`${r.dong} ${eokText(r.avg)}`, { permanent: true, direction: "top", className: "dong", offset: [0, -4] })
+      .bindPopup(`<b>${r.dong}</b><br>평균 ${won(Math.round(r.avg))}<br>거래 ${r.n}건`)
+      .addTo(layer);
+  });
+}
+
+function drawTable() {
+  const f = $("dong").value;
+  const list = items.filter((i) => !f || i.dong === f).sort((a, b) => {
+    const x = a[sortKey], y = b[sortKey];
+    return (typeof x === "string" ? x.localeCompare(y, "ko") : x - y) * sortDir;
+  });
+  $("shown").textContent = `${list.length}건`;
+  const tb = $("rows");
+  tb.textContent = "";
+  if (!list.length) {
+    tb.innerHTML = '<tr><td colspan="5" class="msg">거래가 없습니다.</td></tr>';
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  list.forEach((i) => {
+    const tr = document.createElement("tr");
+    [i.name, i.dong, i.area.toFixed(2), i.floor, won(i.amount)].forEach((v, c) => {
+      const td = document.createElement("td");
+      if (c >= 2) td.className = "num";
+      td.textContent = v;
+      tr.appendChild(td);
+    });
+    frag.appendChild(tr);
+  });
+  tb.appendChild(frag);
+}
+
+document.querySelectorAll("th button").forEach((b) =>
+  b.addEventListener("click", () => {
+    const k = b.dataset.k;
+    sortDir = sortKey === k ? -sortDir : (k === "name" || k === "dong" ? 1 : -1);
+    sortKey = k;
+    drawTable();
+  })
+);
+$("dong").addEventListener("change", drawTable);
+
+async function load() {
+  try {
+    const r = await fetch("/api/apt");
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "불러오지 못했습니다.");
+    items = d.items;
+    $("period").textContent = `${d.ym.slice(0, 4)}년 ${Number(d.ym.slice(4))}월 매매 거래`;
+    if (!items.length) {
+      $("rows").innerHTML = '<tr><td colspan="5" class="msg">이 달에 신고된 거래가 아직 없습니다.</td></tr>';
+      return;
+    }
+    const sum = items.reduce((s, i) => s + i.amount, 0);
+    const top = items.reduce((m, i) => (i.amount > m.amount ? i : m));
+    $("s-count").textContent = items.length.toLocaleString("ko-KR") + "건";
+    $("s-avg").textContent = won(Math.round(sum / items.length));
+    $("s-max").textContent = won(top.amount);
+    $("stats").hidden = false;
+    [...new Set(items.map((i) => i.dong))].sort((a, b) => a.localeCompare(b, "ko")).forEach((d2) => {
+      const o = document.createElement("option");
+      o.value = o.textContent = d2;
+      $("dong").appendChild(o);
+    });
+    drawMap();
+    drawTable();
+  } catch (e) {
+    $("period").textContent = "";
+    $("rows").innerHTML = '<tr><td colspan="5" class="msg err"></td></tr>';
+    $("rows").querySelector("td").textContent = "오류: " + e.message;
+  }
+}
+load();
+</script>
+</body>
+</html>
