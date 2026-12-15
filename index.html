@@ -1,98 +1,435 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>카페 상담 신청</title>
+<title>골목카페 상담 신청</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#faf6f0; --card:#fff; --text:#3b2a20; --sub:#7a6a5f; --brand:#8a5a3c; --line:#e3d8cc; }
+  :root {
+    --bg: #eef1ea;
+    --surface: #ffffff;
+    --ink: #22261f;
+    --muted: #5d655a;
+    --line: #cdd4c6;
+    --accent: #2f5d50;
+    --accent-ink: #ffffff;
+    --bean: #5a3b2a;
+    --bubble-bot: #e3e9de;
+    --focus: #b5541f;
+    --font-display: "Gowun Batang", "Noto Serif KR", serif;
+    --font-body: "Noto Sans KR", system-ui, -apple-system, "Malgun Gothic", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #171b16;
+      --surface: #212720;
+      --ink: #e9ede4;
+      --muted: #a3ad9f;
+      --line: #3a4337;
+      --accent: #7fb8a4;
+      --accent-ink: #10201a;
+      --bean: #d2a98c;
+      --bubble-bot: #2c352b;
+      --focus: #f0a066;
+    }
+  }
   * { box-sizing: border-box; }
-  body { margin:0; padding:24px 16px; background:var(--bg); color:var(--text);
-         font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; }
-  main { max-width:480px; margin:0 auto; background:var(--card); border-radius:16px;
-         padding:28px 22px; box-shadow:0 2px 12px rgba(60,40,20,.08); }
-  h1 { margin:0 0 6px; font-size:1.5rem; }
-  p.lead { margin:0 0 22px; color:var(--sub); line-height:1.5; }
-  label { display:block; margin:16px 0 6px; font-weight:600; }
-  input, textarea { width:100%; padding:12px; font:inherit; color:inherit;
-                    border:1px solid var(--line); border-radius:10px; background:#fff; }
-  input:focus, textarea:focus { outline:2px solid var(--brand); border-color:transparent; }
-  textarea { min-height:120px; resize:vertical; }
-  button { width:100%; margin-top:22px; padding:14px; font:inherit; font-weight:700;
-           color:#fff; background:var(--brand); border:0; border-radius:10px; cursor:pointer; }
-  button:disabled { opacity:.6; cursor:default; }
-  #msg { margin-top:16px; min-height:1.4em; text-align:center; }
-  #msg.ok { color:#2e7d32; }
-  #msg.err { color:#c62828; }
-  .hp { position:absolute; left:-9999px; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.7;
+  }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 56px 20px 120px; }
+
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(2.2rem, 7vw, 3.4rem);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    margin: 0 0 16px;
+  }
+  .lead { color: var(--muted); max-width: 34em; margin: 0 0 40px; }
+
+  .info {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+    border-top: 2px solid var(--bean);
+    margin-bottom: 56px;
+  }
+  .info div {
+    display: grid;
+    grid-template-columns: 6.5em 1fr;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .info dt { font-weight: 700; color: var(--bean); margin: 0; }
+  .info dd { margin: 0; }
+  .info dl { margin: 0; }
+  .price { white-space: nowrap; }
+
+  h2 {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    margin: 0 0 20px;
+  }
+  form {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 28px 24px;
+  }
+  .field { margin-bottom: 20px; }
+  label { display: block; font-weight: 500; margin-bottom: 6px; }
+  input, textarea {
+    width: 100%;
+    font: inherit;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  textarea { min-height: 132px; resize: vertical; }
+  button { font: inherit; cursor: pointer; }
+  .primary {
+    width: 100%;
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: 0;
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-weight: 700;
+  }
+  .primary:disabled { opacity: 0.6; cursor: progress; }
+  .status { min-height: 1.7em; margin: 14px 0 0; font-weight: 500; }
+  .status.ok { color: var(--accent); }
+  .status.err { color: #b3402a; }
+  @media (prefers-color-scheme: dark) { .status.err { color: #ff9a85; } }
+
+  /* ---- chatbot ---- */
+  .chat-toggle {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bean);
+    color: #fff;
+    border: 0;
+    border-radius: 999px;
+    padding: 14px 20px;
+    font-weight: 700;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  }
+  @media (prefers-color-scheme: dark) { .chat-toggle { color: #1b130e; } }
+  .chat-toggle svg { width: 20px; height: 20px; }
+  .chat-panel {
+    position: fixed;
+    right: 18px;
+    bottom: 82px;
+    z-index: 20;
+    width: min(380px, calc(100vw - 36px));
+    height: min(560px, calc(100vh - 110px));
+    display: none;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+  }
+  .chat-panel.open { display: flex; animation: pop 0.18s ease-out; }
+  @keyframes pop { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .chat-panel.open { animation: none; } html { scroll-behavior: auto; } }
+
+  .chat-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .chat-head strong { font-family: var(--font-display); font-size: 1.1rem; }
+  .chat-head small { display: block; opacity: 0.85; line-height: 1.3; }
+  .chat-close {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+    padding: 4px 8px;
+  }
+  .chat-log {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .msg {
+    max-width: 86%;
+    padding: 10px 14px;
+    border-radius: 14px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.55;
+  }
+  .msg.bot { align-self: flex-start; background: var(--bubble-bot); border-bottom-left-radius: 4px; }
+  .msg.me { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 4px; }
+  .msg.wait { color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 0.92rem;
+  }
+  .chat-form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+  .chat-form input { flex: 1; border-radius: 999px; padding: 10px 16px; }
+  .chat-form button {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: 0;
+    border-radius: 999px;
+    padding: 0 18px;
+    font-weight: 700;
+  }
+  .chat-form button:disabled { opacity: 0.6; cursor: progress; }
+
+  @media (max-width: 520px) {
+    .wrap { padding-top: 36px; }
+    .info div { grid-template-columns: 5.5em 1fr; }
+    form { padding: 22px 16px; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>☕ 카페 상담 신청</h1>
-  <p class="lead">남겨 주시면 확인 후 연락드릴게요.</p>
+  <main class="wrap">
+    <h1>골목카페<br>상담 신청</h1>
+    <p class="lead">모임 대관, 단체 주문, 메뉴 문의까지 편하게 남겨 주세요. 확인한 뒤 연락드릴게요.</p>
 
-  <form id="form" novalidate>
-    <label for="name">이름</label>
-    <input id="name" name="name" type="text" maxlength="50" autocomplete="name" required>
+    <dl class="info" aria-label="카페 정보">
+      <div><dt>영업시간</dt><dd>평일 오전 9시 ~ 오후 8시 (일요일 휴무)</dd></div>
+      <div><dt>위치</dt><dd>서울시 가상구 커피로 12, 1층</dd></div>
+      <div><dt>메뉴</dt><dd>아메리카노 <span class="price">4,500원</span> · 라테 <span class="price">5,000원</span> · 수제 쿠키 <span class="price">3,000원</span></dd></div>
+    </dl>
 
-    <label for="phone">연락처</label>
-    <input id="phone" name="phone" type="tel" maxlength="30" autocomplete="tel" placeholder="010-0000-0000" required>
+    <h2>상담 신청하기</h2>
+    <form id="consult-form" novalidate>
+      <div class="field">
+        <label for="name">이름</label>
+        <input id="name" name="name" type="text" autocomplete="name" required maxlength="50">
+      </div>
+      <div class="field">
+        <label for="phone">연락처</label>
+        <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" required maxlength="30">
+      </div>
+      <div class="field">
+        <label for="message">문의내용</label>
+        <textarea id="message" name="message" required maxlength="1000"></textarea>
+      </div>
+      <button class="primary" type="submit" id="submit-btn">상담 신청 보내기</button>
+      <p class="status" id="form-status" role="status" aria-live="polite"></p>
+    </form>
+  </main>
 
-    <label for="message">문의내용</label>
-    <textarea id="message" name="message" maxlength="2000" required></textarea>
+  <!-- 챗봇 -->
+  <button class="chat-toggle" id="chat-toggle" type="button" aria-expanded="false" aria-controls="chat-panel">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+    <span>채팅 문의</span>
+  </button>
 
-    <!-- 자동 가입 방지용 숨김 칸 (사람은 비워 둠) -->
-    <input class="hp" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
-
-    <button id="btn" type="submit">보내기</button>
-    <div id="msg" role="status" aria-live="polite"></div>
-  </form>
-</main>
+  <section class="chat-panel" id="chat-panel" role="dialog" aria-label="골목카페 안내 챗봇">
+    <div class="chat-head">
+      <div><strong>골목카페 안내</strong><small>영업시간 · 위치 · 메뉴를 알려드려요</small></div>
+      <button class="chat-close" id="chat-close" type="button" aria-label="채팅 닫기">&times;</button>
+    </div>
+    <div class="chat-log" id="chat-log" aria-live="polite"></div>
+    <form class="chat-form" id="chat-form">
+      <input id="chat-input" type="text" placeholder="궁금한 점을 적어 주세요" maxlength="300" autocomplete="off" aria-label="챗봇에게 보낼 질문">
+      <button type="submit" id="chat-send">보내기</button>
+    </form>
+  </section>
 
 <script>
-  const form = document.getElementById('form');
-  const btn = document.getElementById('btn');
-  const msg = document.getElementById('msg');
+(function () {
+  // ===== 상담 신청 폼: 기존 방식 그대로 /api/submit 으로 보냄 =====
+  // 서버(api/submit.js)가 받는 항목 이름이 다르면 아래 세 줄만 바꾸면 돼요.
+  var FIELD_NAME = "name";
+  var FIELD_PHONE = "phone";
+  var FIELD_MESSAGE = "message";
 
-  function show(text, type) {
-    msg.textContent = text;
-    msg.className = type || '';
-  }
+  var form = document.getElementById("consult-form");
+  var statusEl = document.getElementById("form-status");
+  var submitBtn = document.getElementById("submit-btn");
 
-  form.addEventListener('submit', async (e) => {
+  form.addEventListener("submit", function (e) {
     e.preventDefault();
-    const data = {
-      name: form.name.value.trim(),
-      phone: form.phone.value.trim(),
-      message: form.message.value.trim(),
-      website: form.website.value
-    };
+    var name = form.elements.name.value.trim();
+    var phone = form.elements.phone.value.trim();
+    var message = form.elements.message.value.trim();
 
-    if (!data.name || !data.phone || !data.message) {
-      show('이름, 연락처, 문의내용을 모두 적어 주세요.', 'err');
+    statusEl.className = "status";
+    if (!name || !phone || !message) {
+      statusEl.className = "status err";
+      statusEl.textContent = "이름, 연락처, 문의내용을 모두 적어 주세요.";
       return;
     }
 
-    btn.disabled = true;
-    show('보내는 중...');
+    var payload = {};
+    payload[FIELD_NAME] = name;
+    payload[FIELD_PHONE] = phone;
+    payload[FIELD_MESSAGE] = message;
 
-    try {
-      const res = await fetch('/api/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
+    submitBtn.disabled = true;
+    statusEl.textContent = "보내는 중이에요…";
+
+    fetch("/api/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error("bad status " + res.status);
+        form.reset();
+        statusEl.className = "status ok";
+        statusEl.textContent = "신청이 접수됐어요. 확인한 뒤 연락드릴게요.";
+      })
+      .catch(function () {
+        statusEl.className = "status err";
+        statusEl.textContent = "보내지 못했어요. 잠시 뒤 다시 눌러 주세요.";
+      })
+      .then(function () {
+        submitBtn.disabled = false;
       });
-      const out = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(out.error || '보내지 못했어요.');
-      form.reset();
-      show('신청이 접수되었어요. 곧 연락드릴게요!', 'ok');
-    } catch (err) {
-      show(err.message || '문제가 생겼어요. 잠시 뒤 다시 해 주세요.', 'err');
-    } finally {
-      btn.disabled = false;
-    }
   });
+
+  // ===== 챗봇 =====
+  var toggle = document.getElementById("chat-toggle");
+  var panel = document.getElementById("chat-panel");
+  var closeBtn = document.getElementById("chat-close");
+  var log = document.getElementById("chat-log");
+  var chatForm = document.getElementById("chat-form");
+  var input = document.getElementById("chat-input");
+  var sendBtn = document.getElementById("chat-send");
+
+  var history = []; // { role: "user" | "assistant", text: "..." }
+  var busy = false;
+  var greeted = false;
+
+  function addMsg(text, who) {
+    var el = document.createElement("div");
+    el.className = "msg " + who;
+    el.textContent = text; // textContent: 입력이 HTML로 해석되지 않게
+    log.appendChild(el);
+    log.scrollTop = log.scrollHeight;
+    return el;
+  }
+
+  function greet() {
+    if (greeted) return;
+    greeted = true;
+    addMsg("안녕하세요, 골목카페 안내 도우미예요. 영업시간, 위치, 메뉴를 물어보세요.", "bot");
+    var chips = document.createElement("div");
+    chips.className = "chips";
+    ["영업시간 알려 주세요", "메뉴와 가격이 궁금해요", "위치가 어디예요?"].forEach(function (q) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.textContent = q;
+      b.addEventListener("click", function () {
+        chips.remove();
+        ask(q);
+      });
+      chips.appendChild(b);
+    });
+    log.appendChild(chips);
+  }
+
+  function openChat() {
+    panel.classList.add("open");
+    toggle.setAttribute("aria-expanded", "true");
+    greet();
+    input.focus();
+  }
+  function closeChat() {
+    panel.classList.remove("open");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.focus();
+  }
+
+  toggle.addEventListener("click", function () {
+    if (panel.classList.contains("open")) closeChat(); else openChat();
+  });
+  closeBtn.addEventListener("click", closeChat);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && panel.classList.contains("open")) closeChat();
+  });
+
+  function ask(text) {
+    if (busy) return;
+    text = text.trim();
+    if (!text) return;
+
+    busy = true;
+    sendBtn.disabled = true;
+    addMsg(text, "me");
+    history.push({ role: "user", text: text });
+    var wait = addMsg("답을 찾는 중이에요…", "bot wait");
+
+    fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: history })
+    })
+      .then(function (res) {
+        return res.json().then(function (data) {
+          if (!res.ok || !data.reply) throw new Error("bad reply");
+          return data.reply;
+        });
+      })
+      .then(function (reply) {
+        wait.className = "msg bot";
+        wait.textContent = reply;
+        history.push({ role: "assistant", text: reply });
+      })
+      .catch(function () {
+        wait.className = "msg bot";
+        wait.textContent = "지금은 답을 드리기 어려워요. 전화로 문의해 주세요.";
+        history.pop(); // 실패한 질문은 기록에서 뺌
+      })
+      .then(function () {
+        busy = false;
+        sendBtn.disabled = false;
+        log.scrollTop = log.scrollHeight;
+        input.focus();
+      });
+  }
+
+  chatForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var text = input.value;
+    input.value = "";
+    ask(text);
+  });
+})();
 </script>
 </body>
 </html>
