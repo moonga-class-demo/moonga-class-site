@@ -2,7 +2,7 @@
 // 제미나이 키는 환경 변수 GEMINI_API_KEY 로만 읽어요. 코드에 키를 적지 마세요.
 // (선택) 환경 변수 GEMINI_MODEL 로 모델 이름을 바꿀 수 있어요.
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.6-flash";
 const PHONE = "02-000-0000"; // 실제 가게 전화번호로 바꿔 주세요
 
 const SYSTEM_PROMPT = `너는 '골목카페'의 안내 챗봇이야. 손님의 질문에 짧고 친절한 한국어 존댓말로 답해.
