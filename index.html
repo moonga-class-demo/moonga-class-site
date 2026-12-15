@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>카페 상담 신청</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background: #f6efe7;
+    color: #3b2a20;
+    display: flex;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  main {
+    width: 100%;
+    max-width: 440px;
+    background: #fff;
+    border-radius: 16px;
+    padding: 28px 22px;
+    box-shadow: 0 4px 16px rgba(59, 42, 32, 0.1);
+  }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p.sub { margin: 0 0 22px; color: #7a6657; font-size: 14px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
+  input, textarea {
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    font-family: inherit;
+    border: 1px solid #d9c9b8;
+    border-radius: 10px;
+    background: #fffdfa;
+  }
+  textarea { min-height: 120px; resize: vertical; }
+  input:focus, textarea:focus { outline: 2px solid #a8703f; border-color: #a8703f; }
+  button {
+    width: 100%;
+    margin-top: 22px;
+    padding: 14px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    background: #8a5a2b;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  button:disabled { opacity: 0.6; cursor: default; }
+  #msg { margin-top: 14px; font-size: 14px; min-height: 20px; }
+  #msg.ok { color: #2e7d32; }
+  #msg.err { color: #c62828; }
+</style>
+</head>
+<body>
+<main>
+  <h1>☕ 카페 상담 신청</h1>
+  <p class="sub">궁금한 점을 남겨 주시면 연락드릴게요.</p>
+
+  <form id="form">
+    <label for="name">이름</label>
+    <input id="name" name="name" type="text" maxlength="50" required>
+
+    <label for="phone">연락처</label>
+    <input id="phone" name="phone" type="tel" placeholder="010-0000-0000" maxlength="30" required>
+
+    <label for="message">문의 내용</label>
+    <textarea id="message" name="message" maxlength="2000" required></textarea>
+
+    <button id="btn" type="submit">보내기</button>
+    <div id="msg" role="status"></div>
+  </form>
+</main>
+
+<script>
+  const form = document.getElementById("form");
+  const btn = document.getElementById("btn");
+  const msg = document.getElementById("msg");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    btn.disabled = true;
+    msg.className = "";
+    msg.textContent = "보내는 중...";
+
+    const data = {
+      name: form.name.value.trim(),
+      phone: form.phone.value.trim(),
+      message: form.message.value.trim(),
+    };
+
+    try {
+      const res = await fetch("/api/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(result.error || "전송에 실패했어요.");
+
+      msg.className = "ok";
+      msg.textContent = "신청이 접수되었어요. 곧 연락드릴게요!";
+      form.reset();
+    } catch (err) {
+      msg.className = "err";
+      msg.textContent = err.message || "잠시 후 다시 시도해 주세요.";
+    } finally {
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
